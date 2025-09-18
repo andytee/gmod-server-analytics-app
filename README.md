@@ -1,4 +1,4 @@
-# My Next.js Application
+# GMod Server Analytics App
 
 This is a simple Next.js application that serves as a starting point for building web applications using React and TypeScript.
 
@@ -37,8 +37,8 @@ Lightweight analytics and leaderboards UI for Garry's Mod servers — built with
 Create a `.env` with at least:
 
 ```
-DATABASE_URL_MOTM=mysql://user:pass@host:3306/dink_ttt_motm
-DATABASE_URL_SCORES=mysql://user:pass@host:3306/dink_ttt_scoretracker
+DATABASE_URL_MOTM=mysql://user:pass@host:3306/man_of_the_match_database_name
+DATABASE_URL_SCORES=mysql://user:pass@host:3306/scores_database_name
 STEAM_API_KEY=YOUR_STEAM_WEB_API_KEY
 ```
 
