@@ -1,0 +1,16 @@
+[Unit]
+Description=Persona sync job for gmod-server-analytics-app
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/gmod-server-analytics-app
+# Use an EnvironmentFile to store secrets outside the unit file
+EnvironmentFile=/etc/default/gmod-server-analytics-app
+ExecStart=/usr/bin/node dist/scripts/syncPersonas.js
+# Keep nice logging for systemd
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

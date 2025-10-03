@@ -5,7 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "build:scripts": "tsc -p tsconfig.scripts.json",
+  "clean": "node -e \"const fs=require('fs');['dist','.next'].forEach(p=>{if(fs.existsSync(p)){console.log('removing',p);require('child_process').execSync(process.platform==='win32'?`rmdir /s /q ${p}`:`rm -rf ${p}`)} })\"",
+    "discover:run": "node dist/scripts/discoverPlayers.js",
+    "sync:run": "node dist/scripts/syncPlayers.js",
+    "discover:ts": "ts-node scripts/discoverPlayers.ts",
+    "sync:ts": "ts-node scripts/syncPlayers.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

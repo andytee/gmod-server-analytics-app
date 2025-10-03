@@ -12,7 +12,7 @@ export async function fetchSteamPersonas(steamIds: string[]): Promise<Record<str
   const url = `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${STEAM_API_KEY}&steamids=${ids}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch Steam personas");
-  const json = await res.json();
+  const json: any = await res.json();
   const personas: Record<string, SteamPersona> = {};
   for (const player of json.response.players) {
     personas[player.steamid] = {

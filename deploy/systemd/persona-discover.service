@@ -1,0 +1,14 @@
+[Unit]
+Description=Persona discovery job for gmod-server-analytics-app
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/gmod-server-analytics-app
+EnvironmentFile=/etc/default/gmod-server-analytics-app
+ExecStart=/usr/bin/node dist/scripts/discoverPlayers.js
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

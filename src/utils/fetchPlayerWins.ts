@@ -6,5 +6,5 @@ export interface PlayerWins {
 export async function fetchPlayerWins(): Promise<PlayerWins[]> {
   const res = await fetch("/api/playerwins");
   if (!res.ok) throw new Error("Failed to fetch player wins");
-  return res.json();
+  return (await res.json()) as PlayerWins[];
 }
