@@ -7,69 +7,99 @@ const prisma = new PrismaClient();
 
 async function main() {
   const CANDIDATE_LIMIT = parseInt(process.env.NAME_SEARCH_CANDIDATE_LIMIT || '5000', 10);
+  const MAX_INSERT_PER_RUN = parseInt(process.env.DISCOVER_MAX_INSERT || '1000', 10);
 
-  console.log('Discovery (LEFT JOIN style): finding raw steam IDs not present in players table');
+  console.log('Discovery: scanning source tables for distinct steam IDs');
 
   try {
-    // Find distinct steam values in motm_playerwins that do not match any players.steam64 (using LIKE)
-    const winsRaw: any[] = await prisma.$queryRawUnsafe(
-      `SELECT DISTINCT mw.steam AS raw FROM motm_playerwins mw WHERE NOT EXISTS (SELECT 1 FROM players p WHERE mw.steam LIKE CONCAT('%', p.steam64, '%')) LIMIT ?`,
-      CANDIDATE_LIMIT
-    );
+    // Get distinct steam values from motm_playerwins (classic STEAM_X:Y:Z)
+    let winsRaw: any[] = [];
+    try {
+      winsRaw = await prisma.$queryRawUnsafe(`SELECT DISTINCT mw.steam AS raw FROM motm_playerwins mw`);
+    } catch (e) {
+      console.warn('Discovery: failed to query motm_playerwins via main prisma client, attempting via wins client', e);
+      // If this fails, try to read via generated wins client if available (not required here)
+      try {
+        const rows = (await prisma.$queryRawUnsafe(`SELECT DISTINCT steam FROM motm_playerwins`)) as any[];
+        winsRaw = rows.map((r: any) => ({ raw: r.raw || r.steam }));
+      } catch (err) {
+        console.warn('Discovery: failed to query motm_playerwins (fallback) - continuing', err);
+      }
+    }
 
-    // Find distinct steamid values in player_scores not present in players
+    // Get distinct steamid from player_scores. Prefer prismaScores client if available for that DB.
     let scoresRaw: any[] = [];
     try {
-      scoresRaw = await prisma.$queryRawUnsafe(
-        `SELECT DISTINCT ps.steamid AS raw FROM player_scores ps WHERE NOT EXISTS (SELECT 1 FROM players p WHERE ps.steamid LIKE CONCAT('%', p.steam64, '%')) LIMIT ?`,
-        CANDIDATE_LIMIT
-      );
-    } catch (err: any) {
-      // If the table doesn't exist in this datasource, query the scores DB via the typed Prisma client
-      const msg = String(err?.message || err);
-      if (msg.includes("doesn't exist") || msg.includes('1146')) {
-        try {
-          const rows = await prismaScores.playerScores.findMany({ take: CANDIDATE_LIMIT, select: { steamid: true } });
-          scoresRaw = rows.map((r: any) => ({ raw: r.steamid }));
-        } catch (e) {
-          console.error('Discovery: failed to query scores DB via prismaScores client', e);
-        }
+      if (prismaScores) {
+        const rows = await prismaScores.playerScores.findMany({ select: { steamid: true } });
+        // rows may not be distinct, dedupe later
+        scoresRaw = rows.map((r: any) => ({ raw: r.steamid }));
       } else {
-        throw err;
+        scoresRaw = await prisma.$queryRawUnsafe(`SELECT DISTINCT ps.steamid AS raw FROM player_scores ps`);
       }
+    } catch (e) {
+      console.warn('Discovery: failed to query player_scores - continuing', e);
     }
 
     const rawIds = new Set<string>();
     for (const r of winsRaw) if (r && r.raw) rawIds.add(String(r.raw));
     for (const r of scoresRaw) if (r && r.raw) rawIds.add(String(r.raw));
 
-    const toInsert: string[] = [];
+    // Convert raw ids to steam64 where possible
+    const convertedSet = new Set<string>();
     for (const id of Array.from(rawIds)) {
       try {
         const s64 = toSteamID64(id);
-        if (s64) toInsert.push(s64);
+        if (s64) convertedSet.add(s64);
       } catch (e) {
         // ignore unconvertible ids
       }
     }
+    const converted = Array.from(convertedSet);
 
-    if (toInsert.length === 0) {
-      console.log('Discovery: no new steam64 IDs to add.');
+    if (converted.length === 0) {
+      console.log('Discovery: no convertible steam IDs found.');
       await prisma.$disconnect();
       return;
     }
 
-    // Upsert placeholders into players
+    // Query players for existing steam64 values so we only insert missing ones
+    const chunkSize = 500; // parameterization limit safety
+    const existing = new Set<string>();
+    for (let i = 0; i < converted.length; i += chunkSize) {
+      const chunk = converted.slice(i, i + chunkSize);
+      const params = chunk.map(() => '?').join(', ');
+      try {
+        const rows: any[] = await prisma.$queryRawUnsafe(
+          `SELECT steam64 FROM players WHERE steam64 IN (${params})`,
+          ...chunk
+        );
+        for (const r of rows) if (r && r.steam64) existing.add(String(r.steam64));
+      } catch (e) {
+        console.warn('Discovery: failed to query existing players for chunk', e);
+      }
+    }
+
+    const missing = converted.filter(s64 => !existing.has(s64));
+    if (missing.length === 0) {
+      console.log(`Discovery: no new steam64 IDs to add (all ${converted.length} convertible IDs already present).`);
+      await prisma.$disconnect();
+      return;
+    }
+
+    const toInsertLimited = missing.slice(0, MAX_INSERT_PER_RUN);
+
+    // Upsert placeholders into players (use the limited slice)
     const placeholders: string[] = [];
     const params: any[] = [];
-    for (const s64 of toInsert) {
+    for (const s64 of toInsertLimited) {
       placeholders.push('(?, ?, ?, ?)');
       params.push(s64, null, null, null);
     }
     const sql = `INSERT INTO players (steam64, personaname, avatar, persona_last_updated) VALUES ${placeholders.join(', ')} ON DUPLICATE KEY UPDATE steam64=VALUES(steam64)`;
     try {
       await prisma.$queryRawUnsafe(sql, ...params);
-      console.log(`Discovery: inserted/updated ${toInsert.length} placeholders into players`);
+      console.log(`Discovery: inserted ${toInsertLimited.length} new placeholders into players (of ${missing.length} missing; converted ${converted.length} ids, ${existing.size} already existed).`);
     } catch (e) {
       console.error('Discovery: failed to upsert placeholders', e);
     }
