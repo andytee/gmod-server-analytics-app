@@ -6,6 +6,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  output   = "./generated/wins-client"
 }
 
 datasource db_motm {
@@ -16,6 +17,10 @@ datasource db_motm {
 model PlayerWins {
   steam String @id @unique
   wins  Int
+  // Optional cached persona fields (backfill via persona sync)
+  personaname String? @db_motm.VarChar(255)
+  avatar String? @db_motm.VarChar(1000)
+  persona_last_updated DateTime?
 
   @@map("motm_playerwins")
 }
@@ -25,8 +30,23 @@ model PlayerScores {
   name String
   score Int
   last_seen DateTime
+  // Optional steam64 column and cached persona fields
+  steam64 String? @db_motm.VarChar(32)
+  personaname String? @db_motm.VarChar(255)
+  avatar String? @db_motm.VarChar(1000)
+  persona_last_updated DateTime?
 
   @@map("player_scores")
+}
+
+// Centralized player persona table keyed by steam64
+model Player {
+  steam64 String @id @db_motm.VarChar(32)
+  personaname String? @db_motm.VarChar(255)
+  avatar String? @db_motm.VarChar(1000)
+  persona_last_updated DateTime?
+
+  @@map("players")
 }
 
 

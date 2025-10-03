@@ -33,12 +33,29 @@ Lightweight analytics and leaderboards UI for Garry's Mod servers — built with
 - **Generate Prisma client** (if you change Prisma schema): `npx prisma generate`
 - **Run dev server**: `npm run dev` — open `http://localhost:3000`
 
+Important: Prisma generated clients
+---------------------------------
+
+This project requires generated Prisma clients for its datasources before building or running the app. See `prisma/GENERATED_CLIENTS.md` for details. In short, run:
+
+```bash
+npx prisma generate --schema=prisma/schema.prisma
+npx prisma generate --schema=prisma/scores/schema.prisma
+```
+
+Then rebuild script artifacts:
+
+```bash
+npm run build:scripts
+npm run build
+```
+
 **Important environment variables**
 Create a `.env` with at least:
 
 ```
-DATABASE_URL_MOTM=mysql://user:pass@host:3306/dink_ttt_motm
-DATABASE_URL_SCORES=mysql://user:pass@host:3306/dink_ttt_scoretracker
+DATABASE_URL_MOTM=YOUR MOTM DATABASE
+DATABASE_URL_SCORES=YOUR SCORES DATABASE
 STEAM_API_KEY=YOUR_STEAM_WEB_API_KEY
 ```
 
@@ -58,6 +75,29 @@ Note: On production hosts set these as encrypted/secret environment variables (n
 - If you need a second Prisma client for the scores DB (different server), create a separate Prisma schema (e.g. `prisma-scores/schema.prisma`) and generate a second client.
 - If `npx prisma generate` errors on Windows due to file locks, stop running Node/Next dev servers and retry, or reboot.
 
+Multi-database (typed multi-client) workflow
+-------------------------------------------
+
+This project supports using a typed Prisma client per datasource. We provide a second schema at `prisma/scores/schema.prisma` which generates a client into `prisma/scores/generated/scores-client`.
+
+To generate both clients locally run:
+
+```bash
+# generate the main (motm) client
+npx prisma generate --schema=prisma/schema.prisma
+# generate the scores client
+npx prisma generate --schema=prisma/scores/schema.prisma
+```
+
+After generating, rebuild scripts so TypeScript picks up the generated wrappers:
+
+```bash
+npm run build:scripts
+```
+
+Scripts and server-side routes will import the typed scores client via `src/lib/prismaScores.ts`. If the generated client is missing the code will fall back to a raw `DATABASE_URL_SCORES` connection in some scripts, but the typed client is recommended for safety and maintainability.
+
+
 **UI / Components**
 - `src/components/PlayerWinsTable.tsx` — wins leaderboard component
 - `src/components/PlayerScoresTable.tsx` — scores leaderboard component (supports `asOf` display)
@@ -69,8 +109,3 @@ Note: On production hosts set these as encrypted/secret environment variables (n
 
 **License**
 - MIT
-
-If you want, I can also:
-- Add a `CONTRIBUTING.md` and PR template
-- Create a GitHub repository and push the current code as the initial commit
-- Add CI (GitHub Actions) for build + lint on PRs
