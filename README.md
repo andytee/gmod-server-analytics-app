@@ -1,4 +1,4 @@
-# My Next.js Application
+# GMod Server Analytics App
 
 This is a simple Next.js application that serves as a starting point for building web applications using React and TypeScript.
 
