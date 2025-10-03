@@ -28,14 +28,14 @@ npm ci --production
 
 echo "2) Generate Prisma clients for all schemas"
 # Generate for main prisma schema
-if [ -f "${ROOT_DIR}/prisma/schema.prisma" ]; then
-  echo "Generating Prisma client for main schema..."
-  npx prisma generate --schema="${ROOT_DIR}/prisma/schema.prisma"
+if [ -f "${ROOT_DIR}/prisma/wins.schema.prisma" ]; then
+  echo "Generating Prisma client for wins schema..."
+  npx prisma generate --schema="${ROOT_DIR}/prisma/wins.schema.prisma"
 fi
 # Generate for scores schema (separate client)
-if [ -f "${ROOT_DIR}/prisma/scores/schema.prisma" ]; then
+if [ -f "${ROOT_DIR}/prisma/scores.schema.prisma" ]; then
   echo "Generating Prisma client for scores schema..."
-  npx prisma generate --schema="${ROOT_DIR}/prisma/scores/schema.prisma"
+  npx prisma generate --schema="${ROOT_DIR}/prisma/scores.schema.prisma"
 fi
 
 echo "3) Build server-side scripts and Next.js app"

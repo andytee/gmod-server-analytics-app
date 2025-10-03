@@ -19,7 +19,7 @@ function loadScoresClient(): any {
     // Provide a helpful error message if the generated client is missing
     throw new Error(
       `Could not load generated scores Prisma client at ${scoresClientPath}.\n` +
-      `Run:\n  npx prisma generate --schema=prisma/scores/schema.prisma\n` +
+      `Run:\n  npx prisma generate --schema=prisma/scores.schema.prisma\n` +
       `from the project root, then rebuild. Original error: ${err}`
     );
   }

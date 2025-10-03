@@ -33,15 +33,15 @@ Environment
 Multi-database (Prisma multi-client) notes
 -----------------------------------------
 
-This project supports multiple databases (motm and scores). For maintainability we use a typed Prisma client per datasource. The scores client is defined under `prisma/scores/schema.prisma` and will generate a client into `prisma/scores/generated/scores-client`.
+This project supports multiple databases (wins and scores). For maintainability we use a typed Prisma client per datasource. The scores client is defined under `prisma/scores.schema.prisma` and will generate a client into `prisma/generated/scores-client`.
 
 When you add or change the schema for the scores DB, regenerate the client before running scripts/APIs:
 
 ```bash
-# generate motm client (main schema)
-npx prisma generate --schema=prisma/schema.prisma
+# generate wins client (main schema)
+npx prisma generate --schema=prisma/wins.schema.prisma
 # generate scores client
-npx prisma generate --schema=prisma/scores/schema.prisma
+npx prisma generate --schema=prisma/scores.schema.prisma
 ```
 
 The scripts and API routes will prefer the typed scores client (`src/lib/prismaScores.ts`) when available. If the generated client is not present, scripts fall back to a raw `DATABASE_URL_SCORES` connection or raw SQL, but the typed client is recommended for maintainability.

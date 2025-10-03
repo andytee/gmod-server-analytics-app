@@ -39,8 +39,8 @@ Important: Prisma generated clients
 This project requires generated Prisma clients for its datasources before building or running the app. See `prisma/GENERATED_CLIENTS.md` for details. In short, run:
 
 ```bash
-npx prisma generate --schema=prisma/schema.prisma
-npx prisma generate --schema=prisma/scores/schema.prisma
+npx prisma generate --schema=prisma/wins.schema.prisma
+npx prisma generate --schema=prisma/scores.schema.prisma
 ```
 
 Then rebuild script artifacts:
@@ -83,10 +83,10 @@ This project supports using a typed Prisma client per datasource. We provide a s
 To generate both clients locally run:
 
 ```bash
-# generate the main (motm) client
-npx prisma generate --schema=prisma/schema.prisma
+# generate the main (wins) client
+npx prisma generate --schema=prisma/wins.schema.prisma
 # generate the scores client
-npx prisma generate --schema=prisma/scores/schema.prisma
+npx prisma generate --schema=prisma/scores.schema.prisma
 ```
 
 After generating, rebuild scripts so TypeScript picks up the generated wrappers:

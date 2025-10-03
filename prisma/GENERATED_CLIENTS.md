@@ -5,12 +5,12 @@ This repository uses a typed Prisma client per datasource. Generated clients are
 Locations
 
 Main client (wins): prisma/generated/wins-client
-  - Schema: prisma/schema.prisma
-  - Command: npx prisma generate --schema=prisma/schema.prisma
+  - Schema: prisma/wins.schema.prisma
+  - Command: npx prisma generate --schema=prisma/wins.schema.prisma
 
-- Scores client: prisma/generated/scores-client
-  - Schema: prisma/scores/schema.prisma
-  - Command: npx prisma generate --schema=prisma/scores/schema.prisma
+ - Scores client: prisma/generated/scores-client
+  - Schema: prisma/scores.schema.prisma
+  - Command: npx prisma generate --schema=prisma/scores.schema.prisma
 
 Notes
 

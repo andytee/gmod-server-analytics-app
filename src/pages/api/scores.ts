@@ -10,7 +10,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const offset = (page - 1) * pageSize;
 
   // Ensure the typed scores client is available
-  if (!prismaScores) return res.status(500).json({ error: 'prismaScores client not available; run `npx prisma generate --schema=prisma/scores/schema.prisma`' });
+  if (!prismaScores) return res.status(500).json({ error: 'prismaScores client not available; run `npx prisma generate --schema=prisma/scores.schema.prisma`' });
 
     // Decide if the search looks like a name or an ID
     const search = (req.query.search as string) || '';
